@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pipeline Visual de Nodos PNA — RF-TRACE</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="icon" type="image/x-icon" href="utiles/icono/favicon.ico">
+    <style>
+        /* ==========================================================================
+           MOTOR VISUAL DE NODOS AVANZADO (ZOOM, NOTAS, MULTISELECCIÓN, SPLITTER)
+           ========================================================================== */
+        .pipeline-workspace {
+            display: grid;
+            grid-template-columns: 285px 1fr;
+            gap: 12px;
+            height: calc(100vh - 70px);
+            padding: 10px 14px;
+            overflow: hidden;
+        }
+
+        .pipeline-palette {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .preset-desc-box {
+            margin-top: 6px;
+            padding: 6px 8px;
+            background: rgba(56, 189, 248, 0.08);
+            border-left: 3px solid #38bdf8;
+            border-radius: 4px;
+            font-size: 10.5px;
+            color: var(--text-muted);
+            line-height: 1.35;
+        }
+
+        .pipeline-right-pane {
+            display: grid;
+            grid-template-rows: 1fr 12px var(--sim-panel-height, 280px);
+            gap: 4px;
+            height: 100%;
+            min-height: 0;
+        }
+
+        .panel-resizer {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            cursor: ns-resize;
+            user-select: none;
+            transition: background 0.15s, border-color 0.15s;
+        }
+
+        .panel-resizer:hover, .panel-resizer.dragging {
+            background: rgba(56, 189, 248, 0.2);
+            border-color: #38bdf8;
+        }
+
+        .panel-resizer-grip {
+            width: 50px;
+            height: 4px;
+            border-radius: 2px;
+            background: var(--text-muted);
+            opacity: 0.6;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            background-color: var(--bg-card);
+            background-image: radial-gradient(rgba(148, 163, 184, 0.22) 1px, transparent 1px);
+            background-size: 20px 20px;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            overflow: auto;
+            user-select: none;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.25);
+        }
+
+        .canvas-toolbar {
+            position: sticky;
+            top: 10px;
+            left: 10px;
+            z-index: 40;
+            display: inline-flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+            background: rgba(15, 23, 42, 0.92);
+            backdrop-filter: blur(8px);
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            margin: 10px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+        }
+
+        .zoom-controls {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(255,255,255,0.05);
+            padding: 2px 6px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+        }
+
+        .zoom-badge {
+            font-family: Consolas, monospace;
+            font-size: 11px;
+            font-weight: 800;
+            color: #38bdf8;
+            min-width: 42px;
+            text-align: center;
+        }
+
+        .canvas-stage {
+            position: relative;
+            width: 3000px;
+            height: 1800px;
+            transform-origin: 0 0;
+        }
+
+        .connections-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .connection-path {
+            fill: none;
+            stroke: #38bdf8;
+            stroke-width: 3px;
+            pointer-events: stroke;
+            cursor: pointer;
+            transition: stroke 0.15s, stroke-width 0.15s;
+        }
+
+        .connection-path:hover {
+            stroke: #ef4444;
+            stroke-width: 5px;
+        }
+
+        .connection-path-temp {
+            fill: none;
+            stroke: #a855f7;
+            stroke-width: 3px;
+            stroke-dasharray: 6, 4;
+            pointer-events: none;
+        }
+
+        /* CAJA DE SELECCIÓN MÚLTIPLE (MARQUEE) */
+        .marquee-box {
+            position: absolute;
+            border: 1.5px dashed #38bdf8;
+            background: rgba(56, 189, 248, 0.14);
+            pointer-events: none;
+            z-index: 50;
+            display: none;
+        }
+
+        /* TARJETAS DE NODOS */
+        .flow-node {
+            position: absolute;
+            width: 260px;
+            background: var(--bg-main);
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+            z-index: 10;
+            font-size: 12px;
+            transition: box-shadow 0.12s, border-color 0.12s;
+        }
+
+        .flow-node:hover {
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+        }
+
+        .flow-node.node-selected {
+            outline: 3px solid #38bdf8;
+            box-shadow: 0 0 22px rgba(56, 189, 248, 0.55) !important;
+            z-index: 25;
+        }
+
+        .flow-node.cat-source { border-color: #0284c7; }
+        .flow-node.cat-backup { border-color: #06b6d4; }
+        .flow-node.cat-filter { border-color: #eab308; }
+        .flow-node.cat-transform { border-color: #9333ea; }
+        .flow-node.cat-output { border-color: #16a34a; }
+        .flow-node.cat-note { border-color: #f59e0b; background: rgba(30, 27, 18, 0.96); }
+
+        .flow-node-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 7px 10px;
+            font-weight: 800;
+            font-size: 11px;
+            color: #fff;
+            border-radius: 7px 7px 0 0;
+            cursor: grab;
+            letter-spacing: 0.3px;
+            gap: 6px;
+        }
+
+        .flow-node-header:active { cursor: grabbing; }
+        .cat-source .flow-node-header { background: linear-gradient(90deg, #0284c7, #0369a1); }
+        .cat-backup .flow-node-header { background: linear-gradient(90deg, #0891b2, #0e7490); }
+        .cat-filter .flow-node-header { background: linear-gradient(90deg, #ca8a04, #a16207); }
+        .cat-transform .flow-node-header { background: linear-gradient(90deg, #9333ea, #7e22ce); }
+        .cat-output .flow-node-header { background: linear-gradient(90deg, #16a34a, #15803d); }
+        .cat-note .flow-node-header { background: linear-gradient(90deg, #d97706, #b45309); }
+
+        .flow-node-close {
+            background: rgba(0,0,0,0.25);
+            border: none;
+            color: #fff;
+            border-radius: 4px;
+            cursor: pointer;
+            padding: 2px 6px;
+            font-size: 10px;
+            font-weight: bold;
+        }
+
+        .flow-node-close:hover { background: #ef4444; }
+
+        .flow-node-body {
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .flow-node-body label {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--text-muted);
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .flow-node-body .input-modern {
+            width: 100%;
+            padding: 4px 7px;
+            font-size: 11px;
+        }
+
+        /* PUERTOS DE ENTRADA Y SALIDA */
+        .node-ports-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 0;
+            position: relative;
+        }
+
+        .node-port {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--bg-card);
+            border: 3px solid #38bdf8;
+            cursor: crosshair;
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 20;
+            transition: transform 0.12s, background 0.12s;
+        }
+
+        .node-port:hover {
+            transform: translateY(-50%) scale(1.35);
+            background: #38bdf8;
+        }
+
+        .node-port.port-in {
+            left: -18px;
+            border-color: #facc15;
+        }
+
+        .node-port.port-out {
+            right: -18px;
+            border-color: #38bdf8;
+        }
+
+        .node-port-label {
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--text-muted);
+        }
+
+        /* BOTONES DE PALETA PARA AÑADIR NODOS */
+        .palette-group-title {
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            margin-top: 6px;
+            margin-bottom: 4px;
+            padding-left: 6px;
+            border-left: 3px solid currentColor;
+        }
+
+        .palette-node-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            text-align: left;
+            padding: 7px 10px;
+            background: var(--bg-main);
+            border: 1px solid var(--border-color);
+            border-radius: 7px;
+            color: var(--text-main);
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.1s, border-color 0.15s;
+        }
+
+        .palette-node-btn:hover {
+            transform: translateX(3px);
+            border-color: var(--accent);
+        }
+
+        /* MENÚ CONTEXTUAL (CLIC DERECHO) */
+        .node-context-menu {
+            position: fixed;
+            z-index: 9999;
+            background: #0f172a;
+            border: 1px solid #38bdf8;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+            padding: 5px;
+            min-width: 215px;
+            display: none;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .ctx-menu-item {
+            background: transparent;
+            border: none;
+            color: #f8fafc;
+            text-align: left;
+            padding: 7px 10px;
+            font-size: 11.5px;
+            font-weight: 700;
+            border-radius: 5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ctx-menu-item:hover {
+            background: rgba(56, 189, 248, 0.2);
+            color: #38bdf8;
+        }
+
+        .ctx-menu-item.danger:hover {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+
+        /* MODAL POP-UP PARA NOTA EN PANTALLA COMPLETA */
+        .note-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.82);
+            backdrop-filter: blur(5px);
+            z-index: 9500;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .note-modal-card {
+            background: var(--bg-card);
+            border: 2px solid #f59e0b;
+            border-radius: 12px;
+            width: min(1100px, 95vw);
+            height: min(820px, 90vh);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.75);
+        }
+
+        .note-modal-header {
+            background: linear-gradient(90deg, #d97706, #b45309);
+            color: #fff;
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 800;
+        }
+
+        .note-modal-body {
+            padding: 14px;
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 14px;
+            flex: 1;
+            min-height: 0;
+        }
+
+
+        /* MODAL DE AYUDA VISUAL DE BLOQUES */
+        .help-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.82);
+            backdrop-filter: blur(5px);
+            z-index: 9600;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .help-modal-card {
+            background: var(--bg-card);
+            border: 1.5px solid #38bdf8;
+            border-radius: 12px;
+            width: min(760px, 95vw);
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 24px 55px rgba(0, 0, 0, 0.7);
+        }
+        .help-modal-header {
+            padding: 12px 16px;
+            color: #fff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .help-modal-body {
+            padding: 16px 18px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            font-size: 12.5px;
+            color: var(--text-main);
+        }
+        .help-summary-text { margin: 0; font-size: 13px; line-height: 1.5; }
+        .help-section-label {
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            color: #38bdf8;
+            margin-top: 2px;
+        }
+        .help-svg-box {
+            background: #0f172a;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 8px;
+        }
+        .help-example-box {
+            background: var(--bg-main);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .help-example-box pre {
+            margin: 4px 0 0 0;
+            font-family: Consolas, monospace;
+            font-size: 11px;
+            color: var(--text-main);
+            white-space: pre-wrap;
+        }
+        .help-tag-in, .help-tag-out {
+            display: inline-block;
+            font-size: 9.5px;
+            font-weight: 800;
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: #fff;
+        }
+        .help-tag-in { background: #475569; }
+        .help-tag-out { background: #16a34a; }
+        .help-fields-list {
+            margin: 0;
+            padding-left: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            line-height: 1.45;
+        }
+        .help-tip-box {
+            background: rgba(6, 182, 212, 0.12);
+            border-left: 3px solid #06b6d4;
+            padding: 9px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            line-height: 1.45;
+        }
+
+        .help-modal-card { background: #0f172a; }
+        [data-theme="light"] .help-modal-card { background: #ffffff; color: #0f172a; }
+        [data-theme="light"] .help-section-label { color: #0284c7; }
+        [data-theme="light"] .help-example-box { background: #f1f5f9; }
+
+/* FIX DEFINITIVO ZOOM Y DESBORDAMIENTO EN PANEL IZQUIERDO */
+        .pipeline-palette {
+            min-width: 0;
+            overflow-x: hidden;
+        }
+        .pipeline-palette > .pna-card {
+            flex-shrink: 0 !important;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        #selectPresetPna {
+            flex: 1 1 0 !important;
+            width: 0 !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+            box-sizing: border-box;
+        }
+
+
+        /* GESTOR Y ORDENADOR DE ESTADOS (DRAG & DROP) */
+        .preset-mgr-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 55vh;
+            overflow-y: auto;
+            padding: 2px;
+        }
+        .preset-mgr-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            background: var(--bg-main);
+            border: 1.5px solid var(--border-color);
+            border-radius: 8px;
+            cursor: grab;
+            transition: border-color 0.12s, opacity 0.12s, background 0.12s;
+        }
+        .preset-mgr-item:active { cursor: grabbing; }
+        .preset-mgr-item.dragging { opacity: 0.4; border-style: dashed; }
+        .preset-mgr-item.drop-above { border-top: 3px solid #38bdf8; }
+        .preset-mgr-item.drop-below { border-bottom: 3px solid #38bdf8; }
+        .preset-mgr-item.is-active { border-color: #38bdf8; }
+        .preset-mgr-handle {
+            font-size: 14px;
+            color: var(--text-muted);
+            user-select: none;
+            padding: 0 2px;
+        }
+        .preset-mgr-name {
+            flex: 1;
+            min-width: 0;
+            font-size: 12.5px;
+            font-weight: 700;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+        [data-theme="light"] .preset-mgr-item { background: #f8fafc; color: #0f172a; }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand" onclick="window.location.href='index.html'" title="Volver al Menú Principal">
+            <span class="status-dot"></span>
+            <h1>RF-TRACE <small>MENÚ</small></h1>
+        </div>
+        <div style="font-size:13px;font-weight:800;color:var(--text-main);margin-left:8px;">
+            🧩 PIPELINE VISUAL DE BLOQUES (AUTOMATIZADOR DE ARCHIVOS PNA / USB)
+        </div>
+        <div class="control-group actions-right">
+            <button class="btn btn-secondary" onclick="window.location.href='index.html'">🏠 Volver al Menú Principal</button>
+            <button id="btnToggleThemePna" class="btn btn-icon" title="Alternar modo Oscuro/Claro">🌓</button>
+        </div>
+    </header>
+
+    <main class="pipeline-workspace">
+        <!-- COLUMNA IZQUIERDA: BIBLIOTECA DE PERFILES Y PALETA DE BLOQUES -->
+        <aside class="pipeline-palette">
+            <div class="pna-card preset-card" style="overflow:hidden;box-sizing:border-box;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                    <h4 style="margin:0;">📚 Estados Guardados</h4>
+                    <button id="btnAbrirGestorPresets" class="btn btn-secondary btn-sm" style="padding:2px 7px;font-size:11px;flex-shrink:0;" title="Gestionar y ordenar estados">☰ Ordenar</button>
+                </div>
+                <div style="display:flex;gap:6px;align-items:center;margin-top:8px;width:100%;min-width:0;">
+                    <select id="selectPresetPna" class="input-modern" style="flex:1;min-width:0;width:100%;text-overflow:ellipsis;"></select>
+                    <button id="btnEditarPresetPna" class="btn btn-secondary btn-sm" style="flex-shrink:0;" title="Renombrar o eliminar este estado">✏️</button>
+                </div>
+                <div id="presetDescBox" class="preset-desc-box">
+                    Selecciona un estado para cargarlo automáticamente.
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;width:100%;min-width:0;">
+                    <input type="text" id="inputNombrePresetPna" class="input-modern" style="flex:1 1 120px;min-width:0;" placeholder="Nombre para crear uno nuevo...">
+                    <button id="btnGuardarPresetPna" class="btn btn-accent btn-sm" style="flex:1 1 auto;white-space:nowrap;">💾 Guardar y sobreescribir</button>
+                </div>
+            </div>
+
+            <div class="pna-card" style="display:flex;flex-direction:column;gap:5px;">
+                <h4>🧱 Bloques Disponibles (Clic para añadir)</h4>
+                <small style="color:var(--text-muted);font-size:10px;">
+                    • Clic derecho en un bloque = <b>Duplicar</b>.<br>
+                    • <b>Shift + Clic</b> o arrastrar en el fondo = Mover varios a la vez.
+                </small>
+
+                <div class="palette-group-title" style="color:#38bdf8;">A. Nodos de Origen (Inputs)</div>
+                <button class="palette-node-btn" onclick="agregarNodoDesdePaleta('SOURCE_SIMPLE')">
+                    <span>📂 Carpeta Simple / Única</span><span>➕</span>
+                </button>
+                <button class="palette-node-btn" onclick="agregarNodoDesdePaleta('SOURCE_STRUCTURED')">
+                    <span>🗂️ Carpeta Estructurada (NS / Pruebas)</span><span>➕</span>
+                </button>
+                <button class="palette-node-btn" onclick="agregarNodoDesdePaleta('BACKUP_RAW')" style="border-color:rgba(6, 182, 212, 0.45);">
+                    <span>💾 Copia de Seguridad en Crudo (Backup)</span><span>➕</span>
+                </button>
+
+                <div class="palette-group-title" style="color:#facc15;">B. Filtrado y Enrutamiento</div>
+                <button class="palette-node-btn" onclick="agregarNodoDesdePaleta('FILTER_EXT')">
+                    <span>🔍 Filtro por Extensión (.s2p, .png)</span><span>➕</span>
+                </button>
+                <button class="palette-node-btn" onclick="agregarNodoDesdePaleta('FILTER_NAME')">
+                    <span>🔤 Filtro por Texto o Regex</span><span>➕</span>
+                </button>
+                <button class="palette-node-btn" onclick="agregarNodoDesdePaleta('ROUTER_FOLDER')">
+                    <span>🗂️ Enrutador por Carpeta (AD / GAIN)</span><span>➕</span>
+                </button>
+                <button class="palette-node-btn" onclick="agregarNodoDesdePaleta('ROUTER_TEXT')">
+                    <span>🔀 Enrutador por Texto (_L_ / _R_)</span><span>➕</span>
+                </button>
+                <button class="palette-node-btn" onclick="agregarNodoDesdePaleta('ROUTER_TYPE')">
+                    <span>🖼️ Separador (Imagen vs Datos)</span><span>➕</span>
+                </button>
+
+                <div class="palette-group-title" style="color:#c084fc;">C. Transformación</div>
+                <button class="palette-node-btn" onclick="agregarNodoDesdePaleta('TRANSFORM_EXTRACT')">
+                    <span>🏷️ Extractor de Nº Serie ({NS})</span><span>➕</span>
+                </button>
+                <button class="palette-node-btn" onclick="agregarNodoDesdePaleta('TRANSFORM_DATE')">
+                    <span>📅 Modificador de {FECHA}</span><span>➕</span>
+                </button>
+                <button class="palette-node-btn" onclick="agregarNodoDesdePaleta('TRANSFORM_NAME')">
+                    <span>✏️ Constructor de Nombre Final</span><span>➕</span>
+                </button>
+
+                <div class="palette-group-title" style="color:#4ade80;">D. Destino Final (Outputs)</div>
+                <button class="palette-node-btn" onclick="agregarNodoDesdePaleta('OUTPUT_DEST')">
+                    <span>🎯 Ruta de Destino + Copiar/Mover</span><span>➕</span>
+                </button>
+                <button class="palette-node-btn" onclick="agregarNodoDesdePaleta('REPORT_DOCX')">
+                    <span>📄 Generador de Informe Word (.docx)</span><span>➕</span>
+                </button>
+
+                <div class="palette-group-title" style="color:#f59e0b;">E. Documentación y Notas</div>
+                <button class="palette-node-btn" onclick="agregarNodoDesdePaleta('NOTE_NODE')">
+                    <span>📝 Nota / Guía + Visor PDF</span><span>➕</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- PANEL DERECHO: LIENZO + SPLITTER + TABLA -->
+        <section class="pipeline-right-pane">
+            <!-- LIENZO INTERACTIVO -->
+            <div class="canvas-wrapper" id="canvasWrapper">
+                <div class="canvas-toolbar">
+                    <div class="zoom-controls" title="Usa también Ctrl + Rueda del ratón para hacer zoom">
+                        <button class="btn btn-secondary btn-sm" onclick="cambiarZoomLienzo(-0.1)">🔍➖</button>
+                        <span id="lblZoomCanvas" class="zoom-badge">100%</span>
+                        <button class="btn btn-secondary btn-sm" onclick="cambiarZoomLienzo(0.1)">🔍➕</button>
+                        <button class="btn btn-secondary btn-sm" onclick="resetearZoomLienzo()" title="Restaurar zoom al 100%">1:1</button>
+                    </div>
+
+                    <button class="btn btn-secondary btn-sm" onclick="cargarPlantillaRapida('HYBRID_LR')" title="AD directo + GAIN separado en L y R dentro de la misma carpeta">⚡ Flujo Híbrido AD + GAIN (L/R)</button>
+                    <button class="btn btn-secondary btn-sm" onclick="cargarPlantillaRapida('FUSION')">🔄 Flujo Clásico AD+GAIN</button>
+                    <button class="btn btn-secondary btn-sm" onclick="cargarPlantillaRapida('SIMPLE')">📦 1 Sola Carpeta</button>
+                    <button class="btn btn-secondary btn-sm" onclick="duplicarSeleccionados()" title="Duplicar bloques seleccionados">📋 Duplicar</button>
+                    <button class="btn btn-secondary btn-sm" onclick="limpiarLienzoNodos()">🧹 Limpiar</button>
+                </div>
+
+                <div class="canvas-stage" id="canvasStage">
+                    <svg class="connections-svg" id="connectionsSvg"></svg>
+                    <div id="nodesLayer"></div>
+                    <div id="marqueeBox" class="marquee-box"></div>
+                </div>
+            </div>
+
+            <!-- BARRA DIVISORIA ARRASTRABLE (RESIZER) -->
+            <div id="panelResizerPna" class="panel-resizer" title="Arrastra arriba o abajo para cambiar el tamaño de la tabla (o haz doble clic)">
+                <div class="panel-resizer-grip"></div>
+            </div>
+
+            <!-- PANEL INFERIOR: SIMULADOR Y EJECUCIÓN -->
+            <div id="panelSimuladorContainer" style="display:flex;flex-direction:column;gap:8px;min-height:0;">
+                <div class="pna-action-bar" style="padding:8px 12px;">
+                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                        <button id="btnToggleExpandSim" class="btn btn-secondary btn-sm" title="Expandir / Contraer altura de la tabla">🔼 Ampliar Tabla</button>
+                        <button id="btnSimularPna" class="btn btn-accent">🔍 1. Escanear y Simular Grafo</button>
+                        <button id="btnEjecutarPna" class="btn btn-success" disabled>⚡ 2. Ejecutar (<span id="lblConteoSeleccionPna">0</span>)</button>
+
+                        <select id="filtroSimulador" class="input-modern">
+                            <option value="ALL">👁️ Todos</option>
+                            <option value="LISTO">✅ Solo LISTOS</option>
+                            <option value="ERROR">❌ Solo ERRORES</option>
+                            <option value="HIDE_EXISTING">🔓 Ocultar "Ya existe"</option>
+                            <option value="DATE_MISMATCH">📅⚠️ Fechas Discrepantes</option>
+                        </select>
+
+                        <input type="text" id="filtroFechaSimulador" class="input-modern" style="width:135px;" placeholder="📅 Fecha (251026)">
+                        <input type="text" id="filtroTextoSimulador" class="input-modern" style="width:160px;" placeholder="🔤 Buscar nombre o NS...">
+
+                        <select id="ordenSimulador" class="input-modern">
+                            <option value="NOMBRE_ASC">🔤 Nombre (A ➔ Z)</option>
+                            <option value="NOMBRE_DESC">🔤 Nombre (Z ➔ A)</option>
+                            <option value="NS_ASC">🔢 Nº Serie (Asc)</option>
+                            <option value="NS_DESC">🔢 Nº Serie (Desc)</option>
+                            <option value="FECHA_DESC">📅 Fecha (Recientes)</option>
+                            <option value="FECHA_ASC">📅 Fecha (Antiguos)</option>
+                        </select>
+                    </div>
+
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <span id="lblUltimoLotePna" style="font-size:11px;color:var(--text-muted);">Sin lotes</span>
+                        <button id="btnRollbackPna" class="btn btn-secondary btn-sm" disabled>↩️ Deshacer Último</button>
+                    </div>
+                </div>
+
+                <div class="pna-table-container" style="flex:1;overflow-y:auto;">
+                    <table class="lobby-table pna-preview-table" style="user-select:none;">
+                        <thead>
+                            <tr>
+                                <th style="width:40px;text-align:center;"><input type="checkbox" id="chkSelectAllPna" checked></th>
+                                <th style="width:85px;">Nº SERIE</th>
+                                <th style="width:100px;">ORIGEN / CAT</th>
+                                <th>ARCHIVO ORIGEN</th>
+                                <th style="width:145px;">FECHAS (NOM / FILE)</th>
+                                <th>DESTINO CONSOLIDADO + NOMBRE FINAL</th>
+                                <th style="width:105px;">ESTADO</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodySimuladorPna">
+                            <tr>
+                                <td colspan="7" style="text-align:center;padding:28px;color:var(--text-muted);">
+                                    Configura tu flujo de bloques arriba y pulsa <strong>"🔍 1. Escanear y Simular Grafo"</strong>.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MENÚ CONTEXTUAL CLIC DERECHO -->
+    <div id="nodeContextMenu" class="node-context-menu">
+        <button class="ctx-menu-item" id="ctxBtnDuplicate">📋 Duplicar bloque exactamente igual</button>
+        <button class="ctx-menu-item" id="ctxBtnSelectGroup">✨ Seleccionar también sus conectados</button>
+        <button class="ctx-menu-item danger" id="ctxBtnDelete">🗑️ Eliminar bloque(s)</button>
+    </div>
+
+    <!-- MODAL POPUP DE NOTA (3ER ESTADO) -->
+    <div id="notePopupBackdrop" class="note-modal-backdrop">
+        <div class="note-modal-card">
+            <div class="note-modal-header">
+                <span id="notePopupTitle">📝 NOTA DE DOCUMENTACIÓN</span>
+                <div style="display:flex;gap:8px;">
+                    <button class="btn btn-secondary btn-sm" onclick="minimizarNotaDesdePopup()">🗕 Minimizar en Lienzo</button>
+                    <button class="btn btn-secondary btn-sm" onclick="cerrarPopupNota()">✕ Volver al Lienzo</button>
+                </div>
+            </div>
+            <div class="note-modal-body">
+                <div style="display:flex;flex-direction:column;gap:8px;min-height:0;">
+                    <label style="font-size:11px;font-weight:700;color:var(--text-muted);">Título de la Nota:</label>
+                    <input type="text" id="notePopupInputTitle" class="input-modern" oninput="actualizarNotaDesdePopup()">
+                    <label style="font-size:11px;font-weight:700;color:var(--text-muted);">Instrucciones / Códigos de Antena:</label>
+                    <textarea id="notePopupTextarea" class="input-modern" style="flex:1;resize:none;font-family:Consolas,monospace;font-size:12px;line-height:1.45;" oninput="actualizarNotaDesdePopup()"></textarea>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;min-height:0;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+                        <label style="font-size:11px;font-weight:700;color:var(--text-muted);margin:0;">Documento PDF Adjunto:</label>
+                        <div style="display:flex;gap:5px;" id="notePopupPdfActions"></div>
+                    </div>
+                    <iframe id="notePopupPdfFrame" style="flex:1;width:100%;border:1px solid var(--border-color);border-radius:8px;background:#0f172a;"></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- INPUT OCULTO PARA SUBIR PDF A UN NODO DE NOTA -->
+    <input type="file" id="hiddenPdfInputNote" accept="application/pdf" style="display:none;">
+
+<!-- MENÚ CONTEXTUAL CLIC DERECHO EN PALETA IZQUIERDA -->
+    <div id="paletteContextMenu" class="node-context-menu">
+        <button class="ctx-menu-item" id="palCtxHelp">❓ Ayuda y ejemplo visual</button>
+        <button class="ctx-menu-item" id="palCtxAdd">➕ Añadir al lienzo</button>
+        <button class="ctx-menu-item" id="palCtxAddConnect">🔗 Añadir y conectar al seleccionado</button>
+    </div>
+
+    <!-- MODAL POP-UP DE AYUDA ILUSTRADA -->
+    <div id="helpNodeModalBackdrop" class="help-modal-backdrop">
+        <div class="help-modal-card">
+            <div class="help-modal-header" id="helpModalHeader">
+                <div>
+                    <div id="helpModalCategory" style="font-size:10px;opacity:0.85;text-transform:uppercase;letter-spacing:0.5px;"></div>
+                    <div id="helpModalTitle" style="font-size:15px;font-weight:800;"></div>
+                </div>
+                <div style="display:flex;gap:6px;">
+                    <button class="btn btn-secondary btn-sm" onclick="exportarAyudaActualAPdf()" title="Imprimir o guardar esta guía en PDF">🖨️ Exportar PDF</button>
+                    <button class="btn btn-secondary btn-sm" onclick="cerrarAyudaBloque()">✕ Cerrar</button>
+                </div>
+            </div>
+            <div class="help-modal-body" id="helpModalBody"></div>
+        </div>
+    </div>
+
+<!-- MODAL POP-UP PARA EDITAR / ELIMINAR ESTADO GUARDADO -->
+    <div id="presetEditBackdrop" class="help-modal-backdrop">
+        <div class="help-modal-card" style="width:min(430px, 92vw);">
+            <div class="help-modal-header" style="background:linear-gradient(90deg, #0284c7, #0f172a);">
+                <span style="font-size:14px;font-weight:800;">✏️ Editar Estado Guardado</span>
+                <button class="btn btn-secondary btn-sm" onclick="cerrarModalEditarPreset()">✕</button>
+            </div>
+            <div class="help-modal-body" style="gap:12px;">
+                <div>
+                    <label style="font-size:11px;font-weight:700;display:block;margin-bottom:4px;">Nombre del estado:</label>
+                    <input type="text" id="inputModalRenombrarPreset" class="input-modern" style="width:100%;box-sizing:border-box;">
+                </div>
+                <button id="btnConfirmarRenombrarPreset" class="btn btn-primary" style="width:100%;">💾 Guardar nuevo nombre</button>
+                <div style="border-top:1px solid var(--border-color);padding-top:10px;margin-top:2px;">
+                    <button id="btnConfirmarEliminarPreset" class="btn btn-secondary" style="width:100%;border-color:#ef4444;color:#ef4444;">🗑️ Eliminar este estado</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL POP-UP GESTOR Y ORDENADOR DE ESTADOS -->
+    <!-- MODAL POP-UP GESTOR Y ORDENADOR DE ESTADOS -->
+    <div id="presetManagerBackdrop" class="help-modal-backdrop">
+        <div class="help-modal-card" style="width:min(580px, 94vw);">
+            <div class="help-modal-header" style="background:linear-gradient(90deg, #0284c7, #0f172a);">
+                <div>
+                    <div id="presetManagerTitle" style="font-size:14px;font-weight:800;">☰ Gestionar y Ordenar Estados</div>
+                    <div id="presetManagerSub" style="font-size:10.5px;opacity:0.85;">Arrastra desde ☰ para cambiar el orden · Clic en un nombre para cargarlo</div>
+                </div>
+                <div style="display:flex;gap:6px;align-items:center;">
+                    <button id="btnToggleDefaultsPresets" class="btn btn-secondary btn-sm" title="Estados predeterminados">📦</button>
+                    <button class="btn btn-secondary btn-sm" onclick="cerrarGestorPresets()" title="Cerrar">✕</button>
+                </div>
+            </div>
+            <div class="help-modal-body" style="gap:10px;">
+                <div style="display:flex;gap:6px;flex-wrap:wrap;padding-bottom:8px;border-bottom:1px solid var(--border-color);">
+                    <button type="button" id="btnImportarPresetPna" class="btn btn-primary btn-sm" style="flex:1 1 auto;">📥 Importar Estado</button>
+                    <button type="button" id="btnExportarPresetPna" class="btn btn-accent btn-sm" style="flex:1 1 auto;">📤 Exportar Activo</button>
+                    <button type="button" id="btnAbrirCarpetaEstadosPna" class="btn btn-secondary btn-sm" style="flex:1 1 auto;">📂 Carpeta "estados"</button>
+                </div>
+                <div id="presetManagerList" class="preset-mgr-list"></div>
+                <div id="presetDefaultsContainer" style="display:none;flex-direction:column;gap:8px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                        <span style="font-size:11.5px;color:var(--text-muted);">Flujos predeterminados siempre disponibles para restaurar o cargar:</span>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="mostrarVistaPredeterminados(false)">⬅ Volver</button>
+                    </div>
+                    <div id="presetDefaultsList" class="preset-mgr-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="pna.js?v=2"></script>
+    <script src="pna_help.js?v=1"></script>
+</body>
+</html>

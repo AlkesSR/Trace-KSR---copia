@@ -1,0 +1,231 @@
+{
+  "nombre": "EJ in",
+  "descripcion": "Modelo estándar RF con vínculos bidireccionales",
+  "columnas": [
+    {
+      "nombre": "PRUEBAS Y CÓDIGO",
+      "ancho": 260,
+      "es_vertical": 0,
+      "esquema": [
+        {
+          "id": "sub_p1",
+          "nombre": "Fase",
+          "tipo": "dropdown",
+          "permitir_notas": false,
+          "opciones": [
+            {
+              "label": "CAV+BAL+HIB",
+              "color": "#2563eb",
+              "es_lobby": false,
+              "vinculo": "Código:90"
+            },
+            {
+              "label": "CAV+BAL",
+              "color": "#0284c7",
+              "es_lobby": false,
+              "vinculo": "Código:70"
+            },
+            {
+              "label": "CAV+RAM",
+              "color": "#16a34a",
+              "es_lobby": false,
+              "vinculo": "Código:50"
+            }
+          ]
+        },
+        {
+          "id": "sub_p2",
+          "nombre": "Código",
+          "tipo": "multistate",
+          "permitir_notas": false,
+          "opciones": [
+            {
+              "label": "90",
+              "color": "#475569",
+              "es_lobby": false,
+              "vinculo": "Fase:CAV+BAL+HIB"
+            },
+            {
+              "label": "70",
+              "color": "#ca8a04",
+              "es_lobby": false,
+              "vinculo": "Fase:CAV+BAL"
+            },
+            {
+              "label": "50",
+              "color": "#15803d",
+              "es_lobby": false,
+              "vinculo": "Fase:CAV+RAM"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nombre": "RT",
+      "ancho": 75,
+      "es_vertical": 1,
+      "esquema": [
+        {
+          "id": "sub_rt",
+          "nombre": "RT",
+          "tipo": "multistate",
+          "permitir_notas": false,
+          "opciones": [
+            {
+              "label": "PENDIENTE",
+              "color": "#94a3b8",
+              "es_lobby": true,
+              "vinculo": ""
+            },
+            {
+              "label": "HECHO!!",
+              "color": "#16a34a",
+              "es_lobby": false,
+              "vinculo": ""
+            },
+            {
+              "label": "FALLO",
+              "color": "#dc2626",
+              "es_lobby": true,
+              "vinculo": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nombre": "IMRA",
+      "ancho": 75,
+      "es_vertical": 1,
+      "esquema": [
+        {
+          "id": "sub_imra",
+          "nombre": "IMRA",
+          "tipo": "multistate",
+          "permitir_notas": false,
+          "opciones": [
+            {
+              "label": "HECHO!!",
+              "color": "#16a34a",
+              "es_lobby": false,
+              "vinculo": ""
+            },
+            {
+              "label": "PENDIENTE",
+              "color": "#94a3b8",
+              "es_lobby": true,
+              "vinculo": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nombre": "SEGUIM. COMENTARIO",
+      "ancho": 320,
+      "es_vertical": 0,
+      "esquema": [
+        {
+          "id": "sub_nota",
+          "nombre": "Seguimiento",
+          "tipo": "text",
+          "permitir_notas": false,
+          "opciones": []
+        }
+      ]
+    }
+  ],
+  "muestras": [
+    {
+      "sn": "2411",
+      "valores": [
+        {
+          "sub_p1": "CAV+BAL+HIB",
+          "sub_p2": "90"
+        },
+        {
+          "sub_rt": "HECHO!!"
+        },
+        {
+          "sub_imra": "HECHO!!"
+        },
+        {
+          "sub_nota": "Unidad verificada OK"
+        }
+      ]
+    },
+    {
+      "sn": "2412",
+      "valores": [
+        {
+          "sub_p1": "CAV+BAL",
+          "sub_p2": "70"
+        },
+        {
+          "sub_rt": "PENDIENTE"
+        },
+        {
+          "sub_imra": "PENDIENTE"
+        },
+        {
+          "sub_nota": "Pendiente medida en cámara"
+        }
+      ]
+    },
+    {
+      "sn": "2413",
+      "valores": [
+        {
+          "sub_p1": "CAV+RAM",
+          "sub_p2": "50"
+        },
+        {
+          "sub_rt": "FALLO"
+        },
+        {
+          "sub_imra": "PENDIENTE"
+        },
+        {
+          "sub_nota": "Revisar ajuste de balun"
+        }
+      ]
+    },
+    {
+      "sn": "2414",
+      "valores": [
+        {
+          "sub_p1": "CAV+BAL+HIB",
+          "sub_p2": "90"
+        },
+        {
+          "sub_rt": "HECHO!!"
+        },
+        {
+          "sub_imra": "PENDIENTE"
+        },
+        {
+          "sub_nota": ""
+        }
+      ]
+    },
+    {
+      "sn": "2415",
+      "valores": [
+        {
+          "sub_p1": "CAV+BAL",
+          "sub_p2": "70"
+        },
+        {
+          "sub_rt": "PENDIENTE"
+        },
+        {
+          "sub_imra": "PENDIENTE"
+        },
+        {
+          "sub_nota": ""
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "app": "RF-TRACE",
+  "tipo": "pna_preset",
+  "version": 1,
+  "id": 1,
+  "nombre": "Perfil 1 — Estándar AD + GAIN (Fusión Clásica)",
+  "creado_en": "21/11/2026",
+  "config": {
+    "descripcion": "Lee carpetas estructuradas AD y GAIN, valida el {NS} contra la carpeta, aplica nombres condicionales según sea AD o GAIN y los guarda en {NS}\\{TIPO}.",
+    "graph": {
+      "nodes": [
+        {
+          "id": "n1",
+          "type": "SOURCE_STRUCTURED",
+          "x": 40,
+          "y": 70,
+          "data": {
+            "ruta_origen": "",
+            "modo_lectura": "CATEGORIAS_Y_NS",
+            "subcarpetas": "AD, GAIN"
+          }
+        },
+        {
+          "id": "n2",
+          "type": "FILTER_EXT",
+          "x": 340,
+          "y": 70,
+          "data": {
+            "extensiones": ".png, .jpg, .s1p, .s2p, .s3p, .s4p, .prn"
+          }
+        },
+        {
+          "id": "n3",
+          "type": "TRANSFORM_EXTRACT",
+          "x": 640,
+          "y": 70,
+          "data": {
+            "origen_ns": "AUTO_VALIDATE",
+            "delimitador": "_",
+            "indice": 0
+          }
+        },
+        {
+          "id": "n4",
+          "type": "TRANSFORM_NAME",
+          "x": 940,
+          "y": 70,
+          "data": {
+            "plantilla": "{NS}_{FECHA}{EXT}",
+            "reglas_carpeta": [
+              {
+                "carpeta": "AD",
+                "plantilla": "adapt_123456_{NS}_{FECHA}{EXT}"
+              },
+              {
+                "carpeta": "GAIN",
+                "plantilla": "GAIN_123456_{NS}_{FECHA}{EXT}"
+              }
+            ],
+            "unificar_carpeta_par": false,
+            "patron_carpeta_par": "{NS}_{FECHA}",
+            "buscar_str": "",
+            "reemplazar_str": ""
+          }
+        },
+        {
+          "id": "n5",
+          "type": "OUTPUT_DEST",
+          "x": 1270,
+          "y": 70,
+          "data": {
+            "ruta_destino": "",
+            "subcarpeta_patron": "{NS}\\{TIPO}",
+            "agrupar_por_stem": true,
+            "accion": "COPY",
+            "colision": "RENAME"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "n1",
+          "outPort": "out",
+          "to": "n2",
+          "inPort": "in"
+        },
+        {
+          "id": "e2",
+          "from": "n2",
+          "outPort": "out",
+          "to": "n3",
+          "inPort": "in"
+        },
+        {
+          "id": "e3",
+          "from": "n3",
+          "outPort": "out",
+          "to": "n4",
+          "inPort": "in"
+        },
+        {
+          "id": "e4",
+          "from": "n4",
+          "outPort": "out",
+          "to": "n5",
+          "inPort": "in"
+        }
+      ]
+    }
+  }
+}

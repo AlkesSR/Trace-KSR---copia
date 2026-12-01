@@ -1,0 +1,34 @@
+=== INFORME DE MEDICION RF-TRACE (EJEMPLO COMPLETO) ===
+FECHA: 21/11/2026
+MODELO: ANTENA_ESPIRAL_RF_V2
+SERIAL NUMBER .........       2127  OK
+CODIGO LOTE ...........       LOT88A-EXT
+OPERADOR = LAB_RF_01
+---------------------------------------------------------
+GAIN   2.4GHz   -14.8   dB
+ANTENA;PASS;18GHz
+---------------------------------------------------------
+OBSERVACIONES DEL ENSAYO:
+Ensayo realizado en camara anecoica (Banda 2-18 GHz).
+Calibracion SOLT verificada antes de la medida: OK.
+---------------------------------------------------------
+RESULTADO S21=[+4.25] dB (Dentro de especificacion)
+<NOTAS>
+Sin anomalias mecanicas en conector SMA.
+Apto para entrega final.
+</NOTAS>
+---------------------------------------------------------
+Equipo validado: SN 2186 (PASS) | TEMP: 23.5 C
+---------------------------------------------------------
+BEGIN_DATA
+2.0GHz    -18.4    +3.1
+6.0GHz    -15.2    +4.0
+12.0GHz   -14.1    +3.5
+18.0GHz   -12.7    +2.8
+END_DATA
+---------------------------------------------------------
+BEGIN_CSV
+Banda Baja;2-6 GHz;PASS
+Banda Media;6-12 GHz;PASS
+Banda Alta;12-18 GHz;PASS
+END_CSV

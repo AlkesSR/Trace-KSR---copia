@@ -1,0 +1,102 @@
+{
+  "app": "RF-TRACE",
+  "tipo": "pna_preset",
+  "version": 1,
+  "id": 4,
+  "nombre": "Perfil 4 — Carpeta Única Rápida (Archivos Sueltos)",
+  "creado_en": "21/11/2026",
+  "config": {
+    "descripcion": "Ideal para memorias USB con archivos sueltos: extrae el {NS} directamente del nombre del archivo, renombra con fecha y clasifica en carpetas por {NS}.",
+    "graph": {
+      "nodes": [
+        {
+          "id": "n1",
+          "type": "SOURCE_SIMPLE",
+          "x": 50,
+          "y": 110,
+          "data": {
+            "ruta_origen": "",
+            "incluir_subcarpetas": true
+          }
+        },
+        {
+          "id": "n2",
+          "type": "FILTER_EXT",
+          "x": 350,
+          "y": 110,
+          "data": {
+            "extensiones": ".png, .jpg, .s1p, .s2p, .s3p, .s4p, .prn, .csv, .txt"
+          }
+        },
+        {
+          "id": "n3",
+          "type": "TRANSFORM_EXTRACT",
+          "x": 650,
+          "y": 110,
+          "data": {
+            "origen_ns": "FILENAME",
+            "delimitador": "_",
+            "indice": 0
+          }
+        },
+        {
+          "id": "n4",
+          "type": "TRANSFORM_NAME",
+          "x": 950,
+          "y": 110,
+          "data": {
+            "plantilla": "{NS}_{FECHA}{EXT}",
+            "reglas_carpeta": [],
+            "unificar_carpeta_par": false,
+            "patron_carpeta_par": "{NS}_{FECHA}",
+            "buscar_str": "",
+            "reemplazar_str": ""
+          }
+        },
+        {
+          "id": "n5",
+          "type": "OUTPUT_DEST",
+          "x": 1270,
+          "y": 110,
+          "data": {
+            "ruta_destino": "",
+            "subcarpeta_patron": "{NS}",
+            "agrupar_por_stem": false,
+            "accion": "COPY",
+            "colision": "RENAME"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "n1",
+          "outPort": "out",
+          "to": "n2",
+          "inPort": "in"
+        },
+        {
+          "id": "e2",
+          "from": "n2",
+          "outPort": "out",
+          "to": "n3",
+          "inPort": "in"
+        },
+        {
+          "id": "e3",
+          "from": "n3",
+          "outPort": "out",
+          "to": "n4",
+          "inPort": "in"
+        },
+        {
+          "id": "e4",
+          "from": "n4",
+          "outPort": "out",
+          "to": "n5",
+          "inPort": "in"
+        }
+      ]
+    }
+  }
+}

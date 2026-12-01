@@ -1,0 +1,120 @@
+{
+  "app": "RF-TRACE",
+  "tipo": "pna_preset",
+  "version": 1,
+  "id": 5,
+  "nombre": "Perfil 5 — Separador Multimedia (Gráficos PNG vs Datos S2P/PRN)",
+  "creado_en": "21/11/2026",
+  "config": {
+    "descripcion": "Divide automáticamente las capturas de imagen (.png, .jpg) y los archivos de datos de RF (.s2p, .prn) guardándolos en subcarpetas separadas (Graficos y Mediciones).",
+    "graph": {
+      "nodes": [
+        {
+          "id": "n1",
+          "type": "SOURCE_SIMPLE",
+          "x": 40,
+          "y": 120,
+          "data": {
+            "ruta_origen": "",
+            "incluir_subcarpetas": true
+          }
+        },
+        {
+          "id": "n2",
+          "type": "TRANSFORM_EXTRACT",
+          "x": 330,
+          "y": 120,
+          "data": {
+            "origen_ns": "FILENAME",
+            "delimitador": "_",
+            "indice": 0
+          }
+        },
+        {
+          "id": "n3",
+          "type": "TRANSFORM_NAME",
+          "x": 620,
+          "y": 120,
+          "data": {
+            "plantilla": "{NS}_{FECHA}{EXT}",
+            "reglas_carpeta": [],
+            "unificar_carpeta_par": false,
+            "patron_carpeta_par": "{NS}_{FECHA}",
+            "buscar_str": "",
+            "reemplazar_str": ""
+          }
+        },
+        {
+          "id": "n4",
+          "type": "ROUTER_TYPE",
+          "x": 940,
+          "y": 120,
+          "data": {}
+        },
+        {
+          "id": "n5",
+          "type": "OUTPUT_DEST",
+          "x": 1240,
+          "y": 35,
+          "data": {
+            "ruta_destino": "",
+            "subcarpeta_patron": "{NS}\\Graficos",
+            "agrupar_por_stem": false,
+            "accion": "COPY",
+            "colision": "RENAME"
+          }
+        },
+        {
+          "id": "n6",
+          "type": "OUTPUT_DEST",
+          "x": 1240,
+          "y": 245,
+          "data": {
+            "ruta_destino": "",
+            "subcarpeta_patron": "{NS}\\Mediciones",
+            "agrupar_por_stem": false,
+            "accion": "COPY",
+            "colision": "RENAME"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "n1",
+          "outPort": "out",
+          "to": "n2",
+          "inPort": "in"
+        },
+        {
+          "id": "e2",
+          "from": "n2",
+          "outPort": "out",
+          "to": "n3",
+          "inPort": "in"
+        },
+        {
+          "id": "e3",
+          "from": "n3",
+          "outPort": "out",
+          "to": "n4",
+          "inPort": "in"
+        },
+        {
+          "id": "e4",
+          "from": "n4",
+          "outPort": "out_img",
+          "to": "n5",
+          "inPort": "in"
+        },
+        {
+          "id": "e5",
+          "from": "n4",
+          "outPort": "out_data",
+          "to": "n6",
+          "inPort": "in"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trazabilidad RF & Automatización PNA / Word</title>
+    <link rel="stylesheet" href="styles.css?v=3.7">
+    <link rel="icon" type="image/x-icon" href="utiles/icono/favicon.ico?v=2">
+    <link rel="shortcut icon" type="image/x-icon" href="utiles/icono/favicon.ico?v=2">
+</head>
+<body>
+    <!-- BARRA SUPERIOR (OCULTA EN EL MENÚ PRINCIPAL) -->
+    <header class="topbar hidden">
+        <div id="btnHomeBrand" class="brand" title="Volver al Menú Principal">
+            <span class="status-dot"></span>
+            <h1>RF-TRACE <small>V3.5</small></h1>
+        </div>
+
+        <button id="btnToggleLobby" class="btn btn-lobby">🏢🔙 LOBBY GLOBAL</button>
+
+        <div class="control-group" id="grupoSelectorEquipo">
+            <label>ANTENA:</label>
+            <select id="selectEquipo" class="input-modern"></select>
+            <button id="btnNuevoEquipo" class="btn btn-icon" title="Crear nuevo modelo/estado desde cero">➕</button>
+            <button id="btnGestionarEstados" class="btn btn-secondary btn-sm" title="Ordenar estados arrastrando, renombrar, clonar o cargar Predeterminado">🗂️ Estados</button>
+            <button id="btnEliminarEquipo" class="btn btn-icon" title="Eliminar modelo actual">🗑️</button>
+        </div>
+
+        <div class="control-group batch-box" id="grupoInsercionLote">
+            <input type="text" id="inputBatchNS" class="input-modern smart-placeholder" 
+                   data-placeholder="Nº Serie... (Ej: 2450-2460 + Intro)" value="Nº Serie... (Ej: 2450-2460 + Intro)">
+            <button id="btnInsertarNS" class="btn btn-primary">Añadir</button>
+        </div>
+
+        <div class="control-group search-box" id="grupoBuscadorGlobal">
+            <input type="text" id="inputFiltroGlobal" class="input-modern" placeholder="⚡ Filtrar NS, estado, fecha o nota...">
+            <select id="selectFiltroVista" class="input-modern">
+                <option value="ALL">👁️ Todos</option>
+                <option value="HIDE_LOCKED">🔓 Ocultar Bloqueados</option>
+                <option value="ONLY_ALERTS">🚨 Solo Alertas / Pendientes</option>
+            </select>
+        </div>
+
+        <div class="control-group actions-right" id="grupoAccionesDerecha">
+            <button id="btnExportarCSV" class="btn btn-success" title="Exportar a Excel CSV">📊 Excel (CSV)</button>
+            <button id="btnAbrirModalBBDD" class="btn btn-secondary" title="Backups automáticos, Guardar o Importar BBDD">🗄️ BBDD</button>
+            <button id="btnAbrirConstructor" class="btn btn-accent">⚙️ Columnas</button>
+            <button id="btnAbrirBiblioteca" class="btn btn-secondary">📚 Biblioteca</button>
+            <button id="btnToggleTheme" class="btn btn-icon" onclick="alternarTemaOscuroClaro()" title="Alternar modo Oscuro/Claro">🌓</button>
+        </div>
+    </header>
+
+    <!-- BARRA DE MÉTRICAS -->
+    <section id="barraMetricas" class="metrics-bar hidden">
+        <div>Total en Modelo: <strong id="metricTotal">0</strong></div>
+        <div>Visibles: <strong id="metricVisibles">0</strong></div>
+        <div>Bloqueados: <strong id="metricBloqueados">0</strong></div>
+        <div>En Lobby / Alertas: <strong id="metricAlertas" class="text-danger">0</strong></div>
+        <div class="right-hint">💡 Clic en "RF-TRACE" para volver al Menú · Casilla + Shift para seleccionar lote · Clic derecho para más opciones</div>
+    </section>
+
+    <!-- BARRA DE ACCIONES EN LOTE (APARECE AL SELECCIONAR FILAS) -->
+    <section id="barraAccionesLote" class="bulk-action-bar hidden">
+        <span id="bulkSelectedCount" class="bulk-count-badge">0 seleccionadas</span>
+        <select id="selectBulkSubprueba" class="input-modern" style="min-width:190px;" title="Elige qué prueba o columna quieres cambiar"></select>
+        <select id="selectBulkValor" class="input-modern" style="min-width:160px;" title="Elige el nuevo estado para todas las seleccionadas"></select>
+        <button id="btnBulkAplicarEstado" class="btn btn-primary btn-sm">⚡ Aplicar Estado al Lote</button>
+        <span style="color:var(--border-color);">|</span>
+        <button id="btnBulkBloquear" class="btn btn-secondary btn-sm">🔒 Bloquear</button>
+        <button id="btnBulkDesbloquear" class="btn btn-secondary btn-sm">🔓 Desbloquear</button>
+        <button id="btnBulkEliminar" class="btn btn-danger btn-sm">🗑️ Eliminar Lote</button>
+        <button id="btnBulkLimpiar" class="btn btn-sm" style="margin-left:auto;">✕ Deseleccionar</button>
+    </section>
+
+    <!-- VISTA 0: MENÚ PRINCIPAL -->
+    <main id="vistaMenuContainer" class="menu-wrapper">
+        <div class="menu-top-header">
+            <div class="brand-hero">
+                <span class="status-dot"></span>
+                <h1>RF-TRACE <small>SUITE INDUSTRIAL V3.5</small></h1>
+            </div>
+            <button id="btnToggleThemeMenu" class="btn btn-secondary" onclick="alternarTemaOscuroClaro()" title="Alternar modo Oscuro/Claro">🌓 Modo Oscuro / Claro</button>
+        </div>
+
+        <!-- BLOQUE 1: TRAZABILIDAD -->
+        <div class="menu-section">
+            <div class="menu-category-header">
+                <span class="menu-category-badge">TRAZABILIDAD</span>
+                <p class="menu-category-desc">Control de calidad, estados enlazados y seguimiento de antenas en tiempo real</p>
+            </div>
+
+            <div class="menu-cards-grid">
+                <div id="cardIrLobby" class="menu-card">
+                    <div class="menu-card-icon lobby-icon">🏢</div>
+                    <div class="menu-card-info">
+                        <h2>LOBBY GLOBAL</h2>
+                        <p>Torre de control con todas las antenas en espera o con pruebas pendientes marcadas con alerta.</p>
+                    </div>
+                    <span class="menu-card-arrow">➔</span>
+                </div>
+
+                <div id="cardIrTablaBBDD" class="menu-card">
+                    <div class="menu-card-icon bbdd-icon">🗄️</div>
+                    <div class="menu-card-info">
+                        <h2>TABLA BBDD</h2>
+                        <p>Gestión de números de serie, fases, códigos enlazados y comentarios técnicos por modelo de antena.</p>
+                    </div>
+                    <span class="menu-card-arrow">➔</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- BLOQUE 2: AUTOMATIZACIÓN Y ARCHIVOS (ENLACE A PNA.HTML) -->
+        <div class="menu-section" style="margin-top: 32px;">
+            <div class="menu-category-header">
+                <span class="menu-category-badge" style="background:#0284c7;">AUTOMATIZACIÓN Y ARCHIVOS</span>
+                <p class="menu-category-desc">Herramientas locales para procesamiento de datos de laboratorio y analizadores PNA</p>
+            </div>
+
+            <div class="menu-cards-grid">
+                <div class="menu-card" onclick="window.location.href='pna.html'">
+                    <div class="menu-card-icon pna-icon">📁</div>
+                    <div class="menu-card-info">
+                        <h2>INGESTA Y RENOMBRADO PNA / USB</h2>
+                        <p>Fusión automática de carpetas AD y GAIN por Número de Serie y renombrado masivo inteligente con simulador previo.</p>
+                    </div>
+                    <span class="menu-card-arrow">➔</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- BLOQUE 3: INFORMES Y DOCUMENTACIÓN (ENLACE A WORD.HTML) -->
+        <div class="menu-section" style="margin-top: 32px;">
+            <div class="menu-category-header">
+                <span class="menu-category-badge" style="background:#7c3aed;">INFORMES Y DOCUMENTACIÓN</span>
+                <p class="menu-category-desc">Generación automatizada de documentos Word (.docx) a partir de archivos TXT / PRN de laboratorio</p>
+            </div>
+
+            <div class="menu-cards-grid">
+                <div class="menu-card" onclick="window.location.href='word.html'">
+                    <div class="menu-card-icon" style="color:#7c3aed; background:rgba(124, 58, 237, 0.14);">📄</div>
+                    <div class="menu-card-info">
+                        <h2>GENERADOR DE INFORMES WORD (TXT ➔ DOCX)</h2>
+                        <p>Extrae datos por etiqueta, línea, marcadores o Regex desde archivos TXT y rellena marcadores, párrafos y tablas en plantillas Word conservando el formato.</p>
+                    </div>
+                    <span class="menu-card-arrow">➔</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- VISTA 1: TABLA PRINCIPAL DE EQUIPOS -->
+    <main id="vistaEquipoContainer" class="grid-wrapper hidden">
+        <div id="gridHeader" class="grid-header"></div>
+        <div id="gridViewport" class="grid-viewport">
+            <div id="gridPhantom" class="grid-phantom"></div>
+            <div id="gridContent" class="grid-content"></div>
+        </div>
+    </main>
+
+    <!-- VISTA 2: LOBBY GLOBAL -->
+    <main id="vistaLobbyContainer" class="lobby-wrapper hidden"></main>
+
+    <!-- MENÚ DESPLEGABLE FLOTANTE -->
+    <div id="floatingDropdown" class="floating-menu hidden"></div>
+
+    <!-- MENÚ CONTEXTUAL -->
+    <div id="contextMenu" class="floating-menu context-menu hidden">
+        <button id="ctxAbrirNota" class="hidden" style="color:var(--accent); font-weight:800;">📝 Abrir Comentario (Pop-up)</button>
+        <hr id="ctxDivisorNota" class="hidden">
+        <button id="ctxBloquear">🔒 Bloquear / Desbloquear Fila</button>
+        <button id="ctxDuplicar">📄 Duplicar Serie (Clonar)</button>
+        <hr>
+        <button id="ctxEliminar" class="danger-item">🗑️ Eliminar Registro</button>
+    </div>
+
+    <!-- MODAL 1: NOTAS TÉCNICAS -->
+    <div id="modalTexto" class="modal-backdrop hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="modalTextoTitulo">Notas Técnicas</h3>
+                <button class="btn-close" onclick="cerrarModal('modalTexto')">✕</button>
+            </div>
+            <div class="modal-body">
+                <textarea id="textareaNotaModal" rows="10" placeholder="Escribe el reporte o comentario de seguimiento..."></textarea>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="cerrarModal('modalTexto')">Cancelar</button>
+                <button id="btnGuardarNotaModal" class="btn btn-primary">💾 Guardar Nota</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: CONSTRUCTOR VISUAL DE COLUMNAS Y PACKS -->
+    <div id="modalConstructor" class="modal-backdrop hidden">
+        <div class="modal-card modal-xl">
+            <div class="modal-header">
+                <h3>⚙️ Constructor UI de Columnas, Estados y Vínculos Automáticos</h3>
+                <button class="btn-close" onclick="cerrarModal('modalConstructor')">✕</button>
+            </div>
+            <div class="modal-body split-layout">
+                <div class="panel-left">
+                    <h4>Columnas del Modelo Actual</h4>
+                    <div id="listaColumnasActuales" class="column-list"></div>
+
+                    <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">
+                        <button id="btnNuevaColumnaLimpiar" class="btn btn-secondary" style="flex:1;" title="Limpiar editor para crear una nueva columna">+ Nueva</button>
+                        <button id="btnGuardarPackColumnas" class="btn btn-primary" style="flex:1;" title="Guardar el pack con todas las columnas actuales">💾 Guardar</button>
+                        <button id="btnAbrirBibliotecaDesdeConstructor" class="btn btn-accent" style="flex:1;" title="Ver Packs y Columnas guardadas">📚 Biblioteca</button>
+                    </div>
+                </div>
+
+                <div class="panel-right">
+                    <h4 id="tituloEditorColumna" style="margin-bottom:10px;">Nueva Columna</h4>
+                    <input type="hidden" id="editColId">
+
+                    <!-- GUÍA COMPLETA DE POSIBILIDADES DE COLUMNA -->
+                    <details class="col-guide-box">
+                        <summary>📖 Guía Completa: ¿Qué hace cada tipo de columna, sub-prueba y vínculo?</summary>
+                        <div class="col-guide-grid">
+                            <div class="col-guide-card">
+                                <strong>1. Botón Multiestado (Ciclo)</strong>
+                                Cambia al siguiente estado con cada clic (ej: <em>PENDIENTE ➔ HECHO!! ➔ FALLO</em>). Ideal para fases rápidas de taller.
+                            </div>
+                            <div class="col-guide-card">
+                                <strong>2. Desplegable (Dropdown)</strong>
+                                Abre una lista flotante para elegir directamente sin pasar por estados intermedios. Ideal para configuraciones (ej: <em>CAV+BAL+HIB</em>).
+                            </div>
+                            <div class="col-guide-card">
+                                <strong>3. Botón SÍ / NO</strong>
+                                Interruptor binario de 2 estados con colores personalizables para verificaciones rápidas (Pasa / No Pasa).
+                            </div>
+                            <div class="col-guide-card">
+                                <strong>4. Fecha y Hora / 5. Bloque Texto</strong>
+                                <em>Fecha y Hora</em> estampa el día y hora actual con 1 clic. <em>Bloque Texto</em> ocupa toda la celda para notas y abre editor grande con clic derecho.
+                            </div>
+                            <div class="col-guide-card">
+                                <strong>🚩 Lobby Global y ⤵️ Giro +90º / -90º</strong>
+                                Si marcas <strong>🚩Lobby</strong> en un estado, la antena saldrá automáticamente en el panel de alertas. El giro vertical (+90º o -90º) ahorra espacio horizontal (ancho 75px).
+                            </div>
+                            <div class="col-guide-card">
+                                <strong>🔗 Vínculos y 📝 Icono Nota</strong>
+                                <strong>Vínculo</strong> cambia otra sub-prueba automáticamente al elegir este estado (ej: <code>Código:90</code>). <strong>📝 Icono Nota</strong> añade un botón de comentario sin cambiar el estado.
+                            </div>
+                        </div>
+                    </details>
+
+                    <div class="form-row">
+                        <div class="form-field">
+                            <label>Nombre de Columna Principal</label>
+                            <input type="text" id="editColNombre" class="input-modern" placeholder="Ej: PRUEBAS Y CÓDIGO, RT, SEGUIMIENTO..." oninput="renderVistaPreviaColumna()">
+                        </div>
+                        <div class="form-field" style="max-width:110px;">
+                            <label>Ancho (px)</label>
+                            <input type="number" id="editColAncho" class="input-modern" value="280" min="55" max="800" oninput="renderVistaPreviaColumna()">
+                        </div>
+                        <div class="form-field" style="max-width:210px;">
+                            <label>Orientación de Texto y Botón</label>
+                            <select id="editColOrientacion" class="input-modern">
+                                <option value="0">↔️ Normal (Horizontal 0º)</option>
+                                <option value="1">⤴️ Vertical +90º (Abajo ➔ Arriba)</option>
+                                <option value="-1">⤵️ Vertical -90º (Arriba ➔ Abajo)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- VISTA PREVIA EN VIVO DE LA COLUMNA -->
+                    <div class="live-preview-box">
+                        <div class="live-preview-title">
+                            <span>👁️ Vista previa en tiempo real de cómo se verá en la tabla</span>
+                            <span id="previewDimLabel">280 px · Horizontal</span>
+                        </div>
+                        <div id="contenedorVistaPreviaColumna" style="overflow-x:auto;padding-bottom:4px;"></div>
+                    </div>
+
+                    <div class="subtests-header">
+                        <h5>Sub-pruebas, Colores de Estilo y Enlaces Automáticos</h5>
+                        <button id="btnAddSubtest" class="btn btn-accent btn-sm">+ Añadir Sub-prueba</button>
+                    </div>
+                    <div id="contenedorSubtests" class="subtests-container"></div>
+
+                    <div class="editor-actions">
+                        <button id="btnGuardarEnBiblioteca" class="btn btn-secondary">💾 Guardar Columna Suelta</button>
+                        <button id="btnGuardarColumna" class="btn btn-primary">✅ Aplicar Columna al Modelo</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: GESTIÓN DE BASE DE DATOS Y COPIAS DE SEGURIDAD -->
+    <div id="modalBBDD" class="modal-backdrop hidden">
+        <div class="modal-card" style="width:650px;">
+            <div class="modal-header">
+                <h3>🗄️ Base de Datos y Copias de Seguridad Automáticas</h3>
+                <button class="btn-close" onclick="cerrarModal('modalBBDD')">✕</button>
+            </div>
+            <div class="modal-body" style="display:flex;flex-direction:column;gap:14px;max-height:78vh;overflow-y:auto;">
+                <!-- COPIAS AUTOMÁTICAS ROTATIVAS -->
+                <div class="subtest-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                        <h4>🛡️ 1. Copias de Seguridad Automáticas (datos/backups)</h4>
+                        <label class="checkbox-label" style="font-size:12px;">
+                            <input type="checkbox" id="chkBackupActivo" checked>
+                            <span>Autoguardado activo</span>
+                        </label>
+                    </div>
+                    <div class="form-row" style="align-items:flex-end;margin-bottom:10px;">
+                        <div class="form-field">
+                            <label>Guardar cada (minutos):</label>
+                            <input type="number" id="inputBackupIntervalo" class="input-modern" value="15" min="1" max="1440">
+                        </div>
+                        <div class="form-field">
+                            <label>Límite máximo de copias (FIFO):</label>
+                            <input type="number" id="inputBackupMax" class="input-modern" value="20" min="1" max="200">
+                        </div>
+                        <button id="btnGuardarConfigBackup" class="btn btn-secondary">Guardar Ajuste</button>
+                        <button id="btnCrearBackupAhora" class="btn btn-primary">💾 Copiar Ahora</button>
+                    </div>
+                    <div id="listaBackupsDisponibles" class="library-list" style="max-height:150px;overflow-y:auto;"></div>
+                </div>
+
+                <!-- EXPORTAR JSON -->
+                <div class="subtest-card">
+                    <h4>📤 2. Exportar Copia Portable (.JSON)</h4>
+                    <p style="font-size:12px;color:var(--text-muted);margin:6px 0 10px;">
+                        Descarga un archivo <code>.json</code> con todas tus antenas, columnas, vínculos y números de serie.
+                    </p>
+                    <button id="btnDescargarBBDD" class="btn btn-primary">💾 Descargar Archivo BBDD Completo</button>
+                </div>
+
+                <!-- IMPORTAR JSON -->
+                <div class="subtest-card">
+                    <h4>📥 3. Importar Base de Datos Externa</h4>
+                    <p style="font-size:12px;color:var(--text-muted);margin:6px 0 10px;">
+                        Detecta automáticamente nuevos modelos de antenas y fusiona sus Números de Serie y estados.
+                    </p>
+                    <div class="form-field" style="margin-bottom:10px;">
+                        <label>Modo de Importación:</label>
+                        <select id="selectModoImportacion" class="input-modern">
+                            <option value="MERGE">🔄 Fusionar con mis datos actuales</option>
+                            <option value="REPLACE">⚠️ Reemplazar toda la base de datos</option>
+                        </select>
+                    </div>
+                    <input type="file" id="inputFileBBDD" accept=".json" class="input-modern" style="width:100%;margin-bottom:10px;">
+                    <button id="btnEjecutarImportacion" class="btn btn-accent">📂 Cargar e Importar BBDD</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: BIBLIOTECA GLOBAL (PACKS COMPLETOS + COLUMNAS SUELTAS) -->
+    <div id="modalBiblioteca" class="modal-backdrop hidden">
+        <div class="modal-card" style="width:680px;">
+            <div class="modal-header">
+                <h3>📚 Biblioteca de Packs de Columnas y Plantillas</h3>
+                <button class="btn-close" onclick="cerrarModal('modalBiblioteca')">✕</button>
+            </div>
+            <div class="modal-body" style="display:flex;flex-direction:column;gap:16px;">
+                <div>
+                    <h4 style="font-size:13px;color:var(--accent);margin-bottom:6px;">📦 Packs Completos de Columnas Guardados</h4>
+                    <p style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">Carga de golpe todas las columnas de un pack en el modelo actual o elimina los que no necesites:</p>
+                    <div id="listaPacksBiblioteca" class="library-list"></div>
+                </div>
+
+                <hr style="border:none;border-top:1px solid var(--border-color);">
+
+                <div>
+                    <h4 style="font-size:13px;color:var(--text-main);margin-bottom:6px;">🧩 Columnas Individuales Guardadas</h4>
+                    <div id="listaBibliotecaGlobal" class="library-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 5: GESTIÓN DE ESTADOS / MODELOS BBDD (DRAG & DROP + PREDETERMINADO) -->
+    <div id="modalEstadosBBDD" class="modal-backdrop hidden">
+        <div class="modal-card" style="width:700px;">
+            <div class="modal-header">
+                <h3>🗂️ Gestor de Estados / Modelos BBDD y Plantilla Predeterminada</h3>
+                <button class="btn-close" onclick="cerrarModal('modalEstadosBBDD')">✕</button>
+            </div>
+            <div class="modal-body" style="display:flex;flex-direction:column;gap:14px;max-height:78vh;overflow-y:auto;">
+                <!-- BLOQUE PREDETERMINADO -->
+                <div class="subtest-card" style="border-color:var(--accent);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                        <div>
+                            <h4 style="color:var(--accent);">✨ Estado Predeterminado de Fábrica (Predeterminado)</h4>
+                            <p style="font-size:12px;color:var(--text-muted);margin-top:3px;">
+                                Carga al instante un modelo completo ya configurado (Fase + Código enlazados, RT, IMRA y Comentarios) para no empezar desde cero.
+                            </p>
+                        </div>
+                        <button id="btnCargarEstadoPredeterminado" class="btn btn-primary">✨ Cargar Estado Predeterminado</button>
+                    </div>
+                    <label class="checkbox-label" style="margin-top:8px;font-size:12px;">
+                        <input type="checkbox" id="chkIncluirMuestrasPredet" checked>
+                        <span>Incluir los 5 números de serie de muestra (2411–2415) ya rellenos</span>
+                    </label>
+                </div>
+
+                <!-- ORDENAR ARRASTRANDO -->
+                <div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                        <h4 style="font-size:13px;">↕️ Tus Estados / Modelos Guardados (Arrastra para ordenar)</h4>
+                        <span style="font-size:11px;color:var(--text-muted);">El orden se guarda automáticamente</span>
+                    </div>
+                    <div id="listaEstadosArrastrables" style="display:flex;flex-direction:column;gap:8px;"></div>
+                </div>
+
+                <!-- PLANTILLAS JSON GUARDADAS EN CARPETA estados/bbdd -->
+                <div class="subtest-card">
+                    <h4 style="font-size:13px;margin-bottom:4px;">📁 Plantillas Guardadas en <code>estados/bbdd</code> y <code>Estados predeterminados/bbdd</code></h4>
+                    <p style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">
+                        Cada estado que creas o modificas se sincroniza automáticamente como archivo <code>.json</code> en su carpeta. Puedes volver a cargarlo aquí cuando quieras:
+                    </p>
+                    <div id="listaArchivosEstadosBBDD" class="library-list" style="max-height:150px;overflow-y:auto;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js?v=3.7"></script>
+</body>
+</html>

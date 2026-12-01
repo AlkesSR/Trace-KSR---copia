@@ -1,0 +1,226 @@
+{
+  "app": "RF-TRACE",
+  "tipo": "pna_preset",
+  "version": 1,
+  "id": 2,
+  "nombre": "Perfil 2 — Híbrido AD + GAIN con Polaridad L/R (Carpeta Unificada)",
+  "creado_en": "21/11/2026",
+  "config": {
+    "descripcion": "Separa AD y GAIN con el Enrutador por Carpeta; envía GAIN al Enrutador L/R hacia dos bloques de nombre distintos, envía AD a un 3er bloque, y junta L y R en la misma subcarpeta {NS}_{FECHA}.",
+    "graph": {
+      "nodes": [
+        {
+          "id": "n1",
+          "type": "SOURCE_STRUCTURED",
+          "x": 25,
+          "y": 120,
+          "data": {
+            "ruta_origen": "",
+            "modo_lectura": "CATEGORIAS_Y_NS",
+            "subcarpetas": "AD, GAIN"
+          }
+        },
+        {
+          "id": "n2",
+          "type": "FILTER_EXT",
+          "x": 305,
+          "y": 120,
+          "data": {
+            "extensiones": ".png, .jpg, .s1p, .s2p, .s3p, .s4p, .prn"
+          }
+        },
+        {
+          "id": "n3",
+          "type": "TRANSFORM_EXTRACT",
+          "x": 585,
+          "y": 120,
+          "data": {
+            "origen_ns": "AUTO_VALIDATE",
+            "delimitador": "_",
+            "indice": 0
+          }
+        },
+        {
+          "id": "n4",
+          "type": "ROUTER_FOLDER",
+          "x": 865,
+          "y": 120,
+          "data": {
+            "salidas": [
+              {
+                "port": "out_dir_ad",
+                "carpeta": "AD"
+              },
+              {
+                "port": "out_dir_gain",
+                "carpeta": "GAIN"
+              }
+            ]
+          }
+        },
+        {
+          "id": "n5",
+          "type": "ROUTER_TEXT",
+          "x": 1155,
+          "y": 40,
+          "data": {
+            "unificar_subcarpeta_lr": true,
+            "patron_subcarpeta_comun": "{NS}_{FECHA}",
+            "salidas": [
+              {
+                "port": "out_txt_l",
+                "texto": "_L_"
+              },
+              {
+                "port": "out_txt_r",
+                "texto": "_R_"
+              }
+            ]
+          }
+        },
+        {
+          "id": "n6",
+          "type": "TRANSFORM_NAME",
+          "x": 1455,
+          "y": 15,
+          "data": {
+            "plantilla": "GAIN_L_111111_{NS}_{FECHA}{EXT}",
+            "reglas_carpeta": [],
+            "unificar_carpeta_par": true,
+            "patron_carpeta_par": "{NS}_{FECHA}",
+            "buscar_str": "",
+            "reemplazar_str": ""
+          }
+        },
+        {
+          "id": "n7",
+          "type": "TRANSFORM_NAME",
+          "x": 1455,
+          "y": 235,
+          "data": {
+            "plantilla": "GAIN_R_222222_{NS}_{FECHA}{EXT}",
+            "reglas_carpeta": [],
+            "unificar_carpeta_par": true,
+            "patron_carpeta_par": "{NS}_{FECHA}",
+            "buscar_str": "",
+            "reemplazar_str": ""
+          }
+        },
+        {
+          "id": "n8",
+          "type": "TRANSFORM_NAME",
+          "x": 1455,
+          "y": 455,
+          "data": {
+            "plantilla": "adapt_123456_{NS}_{FECHA}{EXT}",
+            "reglas_carpeta": [],
+            "unificar_carpeta_par": false,
+            "patron_carpeta_par": "{NS}_{FECHA}",
+            "buscar_str": "",
+            "reemplazar_str": ""
+          }
+        },
+        {
+          "id": "n9",
+          "type": "OUTPUT_DEST",
+          "x": 1790,
+          "y": 210,
+          "data": {
+            "ruta_destino": "",
+            "subcarpeta_patron": "{NS}\\{TIPO}",
+            "agrupar_por_stem": true,
+            "accion": "COPY",
+            "colision": "RENAME"
+          }
+        },
+        {
+          "id": "n10",
+          "type": "NOTE_NODE",
+          "x": 25,
+          "y": 370,
+          "data": {
+            "titulo": "Guía: Híbrido AD + GAIN (L/R)",
+            "texto": "1. Router Carpeta separa AD y GAIN.\n2. GAIN pasa al Router L/R hacia los bloques 1 y 2.\n3. AD va directo al bloque 3.\n4. L y R se guardan juntos en {NS}\\GAIN\\{NS}_{FECHA}.",
+            "estado_vista": "EXPANDED",
+            "ancho_px": 330,
+            "alto_px": 210,
+            "pdf_nombre": "",
+            "pdf_data_url": ""
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "n1",
+          "outPort": "out",
+          "to": "n2",
+          "inPort": "in"
+        },
+        {
+          "id": "e2",
+          "from": "n2",
+          "outPort": "out",
+          "to": "n3",
+          "inPort": "in"
+        },
+        {
+          "id": "e3",
+          "from": "n3",
+          "outPort": "out",
+          "to": "n4",
+          "inPort": "in"
+        },
+        {
+          "id": "e4",
+          "from": "n4",
+          "outPort": "out_dir_gain",
+          "to": "n5",
+          "inPort": "in"
+        },
+        {
+          "id": "e5",
+          "from": "n5",
+          "outPort": "out_txt_l",
+          "to": "n6",
+          "inPort": "in"
+        },
+        {
+          "id": "e6",
+          "from": "n5",
+          "outPort": "out_txt_r",
+          "to": "n7",
+          "inPort": "in"
+        },
+        {
+          "id": "e7",
+          "from": "n4",
+          "outPort": "out_dir_ad",
+          "to": "n8",
+          "inPort": "in"
+        },
+        {
+          "id": "e8",
+          "from": "n6",
+          "outPort": "out",
+          "to": "n9",
+          "inPort": "in"
+        },
+        {
+          "id": "e9",
+          "from": "n7",
+          "outPort": "out",
+          "to": "n9",
+          "inPort": "in"
+        },
+        {
+          "id": "e10",
+          "from": "n8",
+          "outPort": "out",
+          "to": "n9",
+          "inPort": "in"
+        }
+      ]
+    }
+  }
+}

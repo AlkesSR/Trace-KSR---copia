@@ -1,0 +1,157 @@
+{
+  "app": "RF-TRACE",
+  "tipo": "pna_preset",
+  "version": 1,
+  "id": 3,
+  "nombre": "Perfil 3 — Monocarpeta Polaridad L/R Directa",
+  "creado_en": "21/11/2026",
+  "config": {
+    "descripcion": "Lee una carpeta simple sin subcarpetas AD/GAIN, separa archivos por _L_ y _R_, asigna códigos propios a cada polaridad y los agrupa juntos por {NS}_{FECHA}.",
+    "graph": {
+      "nodes": [
+        {
+          "id": "n1",
+          "type": "SOURCE_SIMPLE",
+          "x": 35,
+          "y": 110,
+          "data": {
+            "ruta_origen": "",
+            "incluir_subcarpetas": true
+          }
+        },
+        {
+          "id": "n2",
+          "type": "FILTER_EXT",
+          "x": 320,
+          "y": 110,
+          "data": {
+            "extensiones": ".png, .jpg, .s1p, .s2p, .s3p, .s4p, .prn"
+          }
+        },
+        {
+          "id": "n3",
+          "type": "TRANSFORM_EXTRACT",
+          "x": 605,
+          "y": 110,
+          "data": {
+            "origen_ns": "FILENAME",
+            "delimitador": "_",
+            "indice": 0
+          }
+        },
+        {
+          "id": "n4",
+          "type": "ROUTER_TEXT",
+          "x": 890,
+          "y": 100,
+          "data": {
+            "unificar_subcarpeta_lr": true,
+            "patron_subcarpeta_comun": "{NS}_{FECHA}",
+            "salidas": [
+              {
+                "port": "out_txt_l",
+                "texto": "_L_"
+              },
+              {
+                "port": "out_txt_r",
+                "texto": "_R_"
+              }
+            ]
+          }
+        },
+        {
+          "id": "n5",
+          "type": "TRANSFORM_NAME",
+          "x": 1200,
+          "y": 30,
+          "data": {
+            "plantilla": "POL_L_{NS}_{FECHA}{EXT}",
+            "reglas_carpeta": [],
+            "unificar_carpeta_par": true,
+            "patron_carpeta_par": "{NS}_{FECHA}",
+            "buscar_str": "",
+            "reemplazar_str": ""
+          }
+        },
+        {
+          "id": "n6",
+          "type": "TRANSFORM_NAME",
+          "x": 1200,
+          "y": 250,
+          "data": {
+            "plantilla": "POL_R_{NS}_{FECHA}{EXT}",
+            "reglas_carpeta": [],
+            "unificar_carpeta_par": true,
+            "patron_carpeta_par": "{NS}_{FECHA}",
+            "buscar_str": "",
+            "reemplazar_str": ""
+          }
+        },
+        {
+          "id": "n7",
+          "type": "OUTPUT_DEST",
+          "x": 1530,
+          "y": 115,
+          "data": {
+            "ruta_destino": "",
+            "subcarpeta_patron": "{NS}",
+            "agrupar_por_stem": true,
+            "accion": "COPY",
+            "colision": "RENAME"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "n1",
+          "outPort": "out",
+          "to": "n2",
+          "inPort": "in"
+        },
+        {
+          "id": "e2",
+          "from": "n2",
+          "outPort": "out",
+          "to": "n3",
+          "inPort": "in"
+        },
+        {
+          "id": "e3",
+          "from": "n3",
+          "outPort": "out",
+          "to": "n4",
+          "inPort": "in"
+        },
+        {
+          "id": "e4",
+          "from": "n4",
+          "outPort": "out_txt_l",
+          "to": "n5",
+          "inPort": "in"
+        },
+        {
+          "id": "e5",
+          "from": "n4",
+          "outPort": "out_txt_r",
+          "to": "n6",
+          "inPort": "in"
+        },
+        {
+          "id": "e6",
+          "from": "n5",
+          "outPort": "out",
+          "to": "n7",
+          "inPort": "in"
+        },
+        {
+          "id": "e7",
+          "from": "n6",
+          "outPort": "out",
+          "to": "n7",
+          "inPort": "in"
+        }
+      ]
+    }
+  }
+}

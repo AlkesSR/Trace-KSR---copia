@@ -1,0 +1,18 @@
+# Bases de datos y backups locales
+datos/
+backups/
+*.db
+*.db-wal
+*.db-shm
+
+# Compilados y cachés de Python
+dist/
+build/
+__pycache__/
+*.pyc
+*.spec
+.venv/
+
+# Estados personales (manteniendo los predeterminados de fábrica)
+estados/
+codigo_completo.txt
